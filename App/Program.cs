@@ -8,14 +8,23 @@ builder.Services.Configure<DBSettings>(builder.Configuration.GetSection("MongoCo
 builder.Services.AddSingleton<DBAccess>();
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews()
+    .ConfigureApplicationPartManager(partes => partes.FeatureProviders.Add(new App.SomenteAvaliacao()));
+
+var dadosDeExemplo = builder.Environment.IsDevelopment()
+    && Environment.GetEnvironmentVariable("DADOS_DE_EXEMPLO") == "1";
+builder.Services.AddSingleton(new App.Models.ModoDoApp(dadosDeExemplo));
+if (dadosDeExemplo)
+    builder.Services.AddSingleton<App.Models.IRepositorio, App.Models.RepositorioEmMemoria>();
+else
+    builder.Services.AddSingleton<App.Models.IRepositorio, App.Models.RepositorioErp>();
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Dashboard/Error");
+    app.UseExceptionHandler("/erro");
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
@@ -27,8 +36,6 @@ app.UseRouting();
 
 app.UseAuthorization();
 
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Dashboard}/{action=Index}/{id?}");
+app.MapControllers();
 
 app.Run();

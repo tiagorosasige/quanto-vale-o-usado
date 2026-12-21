@@ -1,0 +1,178 @@
+@using MongoDB.Bson
+@model AvaliacaoPagina
+@{
+    ViewData["Title"] = "Quanto Vale o Usado";
+    var escolhido = Model.Aparelhos.FirstOrDefault(a => a.Id == Model.ModeloEscolhido) ?? Model.Aparelhos.FirstOrDefault();
+    var marcados = Defeito.Marcados(Model.Atual?.DefeitoIds ?? Array.Empty<string>());
+    var conta = escolhido == null ? new Conta(0, 0, 0, 0) : Conta.Calcular(escolhido, marcados);
+    var partida = escolhido?.ValorBase ?? 0;
+    // A avaliação guardada mantém a chave: guardar de novo sem mudar nada não duplica
+    var chave = Model.Atual?.Chave ?? ObjectId.GenerateNewId().ToString();
+}
+
+<form class="avaliacao" method="post" action="/" asp-antiforgery="@(!Model.DadosDeExemplo)" autocomplete="off">
+    <header class="topo">
+        <details class="menu">
+            <summary aria-label="Menu">☰</summary>
+            <nav><a href="/">Avaliação</a></nav>
+        </details>
+        <h1>@ViewData["Title"]</h1>
+        <output class="valor-final" data-total aria-live="polite">@Dinheiro.Formatar(conta.Total)</output>
+        <span class="so-impresso">@((Model.Atual == null ? Brasilia.Agora : Brasilia.Converter(Model.Atual.Data)).ToString("dd/MM/yyyy HH:mm"))</span>
+    </header>
+
+    <input type="hidden" name="chave" value="@chave" />
+
+    @* As marcações ficam aqui; o desenho e a conta seguem estas caixas *@
+    @foreach (var d in Defeito.Todos)
+    {
+        <input type="checkbox" hidden id="d-@d.Id" name="defeitos" value="@d.Id" checked="@marcados.Contains(d)" />
+    }
+
+    <main>
+        <section class="aparelho" aria-label="Desenho do aparelho">
+            <p class="dica">Toque na parte com defeito. Toque de novo para desfazer.</p>
+            <div class="desenhos">
+                <figure>
+                    <svg viewBox="0 0 160 320" aria-label="Frente do aparelho">
+                        <rect class="corpo" x="14" y="4" width="132" height="312" rx="24" />
+                        <g class="parte p-tela" data-defeito="tela" role="button" tabindex="0" aria-label="Tela" aria-pressed="false">
+                            <title>Tela</title>
+                            <rect class="pinta" x="21" y="11" width="118" height="280" rx="17" />
+                            <rect class="detalhe" x="58" y="18" width="44" height="13" rx="6.5" />
+                            <path class="trinca" d="M38 70 L78 138 L60 176 L106 248 M78 138 L128 108 M60 176 L28 204 M106 248 L94 280" />
+                        </g>
+                        <g class="parte p-botoes" data-defeito="botoes" role="button" tabindex="0" aria-label="Botões" aria-pressed="false">
+                            <title>Botões</title>
+                            <rect class="area" x="139" y="60" width="21" height="108" />
+                            <rect class="pinta" x="146" y="72" width="9" height="34" rx="3" />
+                            <rect class="pinta" x="146" y="116" width="9" height="44" rx="3" />
+                            <path class="trinca" d="M147 80 L154 87 L148 93 L153 100 M147 126 L154 135 L148 143 L153 152" />
+                        </g>
+                        <g class="parte p-conector" data-defeito="conector" role="button" tabindex="0" aria-label="Conector" aria-pressed="false">
+                            <title>Conector</title>
+                            <rect class="area" x="40" y="292" width="80" height="28" />
+                            <rect class="pinta" x="59" y="297" width="42" height="13" rx="6.5" />
+                            <path class="trinca" d="M68 298 L76 307 L84 299 L92 308" />
+                        </g>
+                    </svg>
+                    <figcaption>Frente</figcaption>
+                </figure>
+                <figure>
+                    <svg viewBox="0 0 160 320" aria-label="Costas do aparelho">
+                        <g class="parte p-tampa" data-defeito="tampa" role="button" tabindex="0" aria-label="Vidro traseiro" aria-pressed="false">
+                            <title>Vidro traseiro</title>
+                            <rect class="pinta" x="14" y="4" width="132" height="312" rx="24" />
+                            <path class="trinca" d="M144 66 L112 96 L124 130 L134 200 L112 246 L132 300 M124 130 L86 104 M112 246 L60 292 L30 286" />
+                        </g>
+                        <g class="parte p-camera" data-defeito="camera" role="button" tabindex="0" aria-label="Câmera" aria-pressed="false">
+                            <title>Câmera</title>
+                            <rect class="pinta" x="26" y="18" width="70" height="76" rx="18" />
+                            <circle class="lente" cx="48" cy="40" r="13" />
+                            <circle class="lente" cx="48" cy="72" r="13" />
+                            <circle class="lente" cx="76" cy="56" r="13" />
+                            <path class="trinca" d="M32 26 L52 46 L46 62 L72 86 M52 46 L88 34" />
+                        </g>
+                        <g class="parte p-bateria" data-defeito="bateria" role="button" tabindex="0" aria-label="Bateria" aria-pressed="false">
+                            <title>Bateria</title>
+                            <rect class="pinta" x="44" y="132" width="72" height="132" rx="10" />
+                            <rect class="pinta" x="66" y="124" width="28" height="9" rx="3" />
+                            <path class="detalhe" d="M86 170 L66 202 L79 202 L73 228 L95 192 L81 192 Z" />
+                            <path class="trinca" d="M50 142 L74 176 L62 196 L90 232 L84 258 M74 176 L110 160" />
+                        </g>
+                    </svg>
+                    <figcaption>Costas</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section class="conta" aria-label="Conta da avaliação">
+            @if (Model.Aviso != null)
+            {
+                <p class="aviso" role="status">@Model.Aviso</p>
+            }
+
+            <label for="aparelho">Modelo</label>
+            <select id="aparelho" name="aparelho" required>
+                @foreach (var a in Model.Aparelhos)
+                {
+                    <option value="@a.Id" selected="@(a == escolhido)">@a.Nome</option>
+                }
+            </select>
+
+            <details class="novo-modelo" open="@(escolhido == null)">
+                <summary>Incluir modelo</summary>
+                <label for="nome-modelo">Nome do modelo</label>
+                <input type="text" id="nome-modelo" name="nome" form="novo-modelo" maxlength="80" required />
+                <label for="valor-modelo">Valor de partida (R$)</label>
+                <input type="number" id="valor-modelo" name="valor" form="novo-modelo" min="10" max="100000" step="1" required />
+                <button type="submit" form="novo-modelo">Incluir</button>
+            </details>
+
+            <dl>
+                <div class="linha">
+                    <dt>Valor de partida</dt>
+                    <dd id="partida">@Dinheiro.Formatar(partida)</dd>
+                </div>
+                @foreach (var d in Defeito.Todos)
+                {
+                    <div class="linha desconto l-@d.Id">
+                        <dt>@d.Nome</dt>
+                        <dd data-desconto="@d.Id">− @Dinheiro.Formatar(d.Desconto(partida))</dd>
+                    </div>
+                }
+                <div class="linha sem-desconto">
+                    <dt>Nenhum desconto</dt>
+                </div>
+                <div class="linha" id="linha-limite" hidden="@(conta.Limite == 0)">
+                    <dt>Limite de @Conta.PercentualMaximo% de desconto</dt>
+                    <dd>+ @Dinheiro.Formatar(conta.Limite)</dd>
+                </div>
+                <div class="linha" id="linha-arredondamento" hidden="@(conta.Arredondamento == 0)">
+                    <dt>Arredondamento</dt>
+                    <dd>− @Dinheiro.Formatar(conta.Arredondamento)</dd>
+                </div>
+                <div class="linha total">
+                    <dt>Total</dt>
+                    <dd class="valor-final" data-total>@Dinheiro.Formatar(conta.Total)</dd>
+                </div>
+            </dl>
+
+            <label for="cliente">Cliente</label>
+            <input type="text" id="cliente" list="clientes" maxlength="200" required
+                   placeholder="Digite o nome e escolha na lista" value="@Model.Atual?.Cliente" />
+            <input type="hidden" id="cliente-id" name="clienteId" value="@Model.Atual?.ClienteId" />
+            <datalist id="clientes"></datalist>
+
+            <div class="botoes">
+                <button class="salvar" type="submit">Guardar avaliação</button>
+                <button type="button" id="imprimir">Imprimir</button>
+            </div>
+            @if (Model.DadosDeExemplo)
+            {
+                <p class="dica">Modo de exemplo: os dados somem quando o app reinicia.</p>
+            }
+
+            <p class="assinatura so-impresso">Assinatura do cliente</p>
+
+            @if (Model.Ultimas.Count > 0)
+            {
+                <div class="salvas">
+                    <h2>Últimas avaliações</h2>
+                    <ul>
+                        @foreach (var s in Model.Ultimas)
+                        {
+                            <li>
+                                <span>@s.Cliente · @s.Modelo<small>@Brasilia.Converter(s.Data).ToString("dd/MM HH:mm") · @(s.Defeitos.Count == 0 ? "Sem defeitos" : string.Join(", ", s.Defeitos))</small></span>
+                                <strong>@Dinheiro.Formatar(s.Valor)</strong>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </section>
+    </main>
+</form>
+
+@* Fica fora da outra: formulário não pode ter outro dentro *@
+<form id="novo-modelo" method="post" action="/modelos" asp-antiforgery="@(!Model.DadosDeExemplo)" autocomplete="off"></form>

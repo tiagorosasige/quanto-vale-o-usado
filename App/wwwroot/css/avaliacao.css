@@ -1,0 +1,187 @@
+@font-face { font-family: Inter; font-weight: 400; src: url('../fontes/Inter-400.ttf'); }
+@font-face { font-family: Inter; font-weight: 600; src: url('../fontes/Inter-600.ttf'); }
+@font-face { font-family: Inter; font-weight: 800; src: url('../fontes/Inter-800.ttf'); }
+
+/* Branco e grafite. Azul-petróleo só no valor final; vermelho só no defeito. Sem degradê. */
+:root {
+    --branco: #fff;
+    --grafite: #2b2f33;
+    --grafite-suave: #6b7075;
+    --linha: #d9dbdd;
+    --petroleo: #0b6e75;
+    --defeito: #d92d20;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Inter, system-ui, sans-serif;
+    background: var(--branco);
+    color: var(--grafite);
+}
+
+/* Topo */
+.topo {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 20px;
+    background: var(--branco);
+    border-bottom: 2px solid var(--grafite);
+}
+
+.topo h1 { flex: 1; margin: 0; font-size: 1rem; font-weight: 600; }
+.valor-final { color: var(--petroleo); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.topo .valor-final { font-size: clamp(2.2rem, 8vw, 4rem); line-height: 1.1; }
+
+.menu { position: relative; }
+.menu summary { list-style: none; cursor: pointer; font-size: 1.3rem; padding: 2px 6px; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu nav { position: absolute; min-width: 160px; background: var(--branco); border: 1px solid var(--grafite); border-radius: 8px; }
+.menu a { display: block; padding: 12px 16px; color: var(--grafite); text-decoration: none; }
+
+/* Duas colunas: aparelho à esquerda, conta à direita */
+main {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(230px, 2fr);
+    gap: 32px;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+@media (max-width: 599px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+    .topo { padding: 8px 12px; }
+    .topo h1 { font-size: .85rem; }
+}
+
+.dica { margin: 8px 0; font-size: .85rem; color: var(--grafite-suave); text-align: center; }
+.aviso { margin: 0 0 16px; padding: 10px; border: 1px solid var(--grafite); border-radius: 8px; text-align: center; }
+
+/* Desenho */
+.desenhos { display: flex; gap: 20px; justify-content: center; }
+.desenhos figure { margin: 0; flex: 1; max-width: 290px; text-align: center; }
+.desenhos svg { display: block; width: 100%; height: auto; overflow: visible; }
+.desenhos figcaption { margin-top: 8px; font-size: .85rem; color: var(--grafite-suave); }
+
+.corpo { fill: var(--grafite); }
+.parte { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.area { fill: transparent; }
+.pinta { fill: var(--branco); stroke: var(--grafite); stroke-width: 2; }
+.parte:hover > .pinta, .parte:focus-visible > .pinta { stroke-width: 4; }
+.lente { fill: var(--grafite); }
+.detalhe { fill: var(--grafite); }
+.trinca { display: none; fill: none; stroke: var(--branco); stroke-width: 2; stroke-linejoin: round; pointer-events: none; }
+
+/* Conta */
+.conta label { display: block; margin-bottom: 6px; font-weight: 600; }
+
+.novo-modelo { margin-top: 8px; }
+.novo-modelo summary { cursor: pointer; font-size: .9rem; }
+.novo-modelo label { margin-top: 10px; }
+.novo-modelo button {
+    margin-top: 10px;
+    padding: 10px 16px;
+    font: inherit;
+    color: var(--grafite);
+    background: var(--branco);
+    border: 1px solid var(--grafite);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+select, input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 12px;
+    font: inherit;
+    color: var(--grafite);
+    background: var(--branco);
+    border: 1px solid var(--grafite);
+    border-radius: 8px;
+}
+
+dl { margin: 20px 0; font-variant-numeric: tabular-nums; }
+.linha { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--linha); }
+.linha dd { margin: 0; white-space: nowrap; }
+.desconto { display: none; }
+.sem-desconto { color: var(--grafite-suave); }
+.total { border-top: 2px solid var(--grafite); border-bottom: 0; font-weight: 800; }
+.total .valor-final { font-size: 2rem; }
+
+/* Parte marcada: vermelha, com trinca, e a linha aparece na conta */
+.avaliacao:has(#d-tela:checked) .p-tela > .pinta,
+.avaliacao:has(#d-tampa:checked) .p-tampa > .pinta,
+.avaliacao:has(#d-camera:checked) .p-camera > .pinta,
+.avaliacao:has(#d-botoes:checked) .p-botoes > .pinta,
+.avaliacao:has(#d-conector:checked) .p-conector > .pinta,
+.avaliacao:has(#d-bateria:checked) .p-bateria > .pinta { fill: var(--defeito); }
+
+.avaliacao:has(#d-tela:checked) .p-tela > .trinca,
+.avaliacao:has(#d-tampa:checked) .p-tampa > .trinca,
+.avaliacao:has(#d-camera:checked) .p-camera > .trinca,
+.avaliacao:has(#d-botoes:checked) .p-botoes > .trinca,
+.avaliacao:has(#d-conector:checked) .p-conector > .trinca,
+.avaliacao:has(#d-bateria:checked) .p-bateria > .trinca { display: inline; }
+
+.avaliacao:has(#d-tela:checked) .l-tela,
+.avaliacao:has(#d-tampa:checked) .l-tampa,
+.avaliacao:has(#d-camera:checked) .l-camera,
+.avaliacao:has(#d-botoes:checked) .l-botoes,
+.avaliacao:has(#d-conector:checked) .l-conector,
+.avaliacao:has(#d-bateria:checked) .l-bateria { display: flex; }
+
+.avaliacao:has(input[name="defeitos"]:checked) .sem-desconto { display: none; }
+
+.linha[hidden] { display: none; }
+
+.botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.botoes button {
+    flex: 1;
+    padding: 14px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--grafite);
+    background: var(--branco);
+    border: 1px solid var(--grafite);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.botoes .salvar { color: var(--branco); background: var(--grafite); }
+
+.so-impresso { display: none; }
+
+/* Avaliações salvas */
+.salvas h2 { font-size: 1rem; }
+.salvas ul { list-style: none; margin: 0; padding: 0; }
+.salvas li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linha); }
+.salvas small { display: block; color: var(--grafite-suave); }
+.salvas strong { white-space: nowrap; font-weight: 600; }
+
+/* Impressão: uma folha A4 com o desenho, a conta e a assinatura */
+@page { size: A4 portrait; margin: 12mm; }
+
+@media print {
+    body { font-size: 11pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+    /* As outras avaliações têm nomes de outros clientes: não saem no papel */
+    .menu, .dica, .aviso, .novo-modelo, .botoes, .salvas, .topo .valor-final { display: none !important; }
+    .so-impresso { display: block; }
+
+    .topo { position: static; padding: 0 0 3mm; }
+    main { display: block; max-width: none; padding: 0; }
+    .desenhos { margin: 5mm 0; gap: 12mm; }
+    .desenhos figure { flex: 0 0 46mm; }
+
+    select, input[type="text"] { padding: 1mm 0; border: 0; border-bottom: 1px solid var(--linha); border-radius: 0; appearance: none; }
+    dl { margin: 4mm 0; }
+    .linha { padding: 1.5mm 0; }
+    .total .valor-final { font-size: 18pt; }
+
+    .assinatura { margin: 18mm auto 0; width: 110mm; padding-top: 2mm; border-top: 1px solid var(--grafite); text-align: center; }
+    .conta { break-inside: avoid; }
+}
