@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net6.0</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
@@ -11,7 +11,7 @@
     <ProjectReference Include="..\App\App.csproj" />
     <!-- Acompanha o build: Debug usa a DLL de Debug, Release a de Release -->
     <Reference Include="MongoDB.Bson">
-      <HintPath>..\App\bin\$(Configuration)\net6.0\MongoDB.Bson.dll</HintPath>
+      <HintPath>..\App\bin\$(Configuration)\net8.0\MongoDB.Bson.dll</HintPath>
     </Reference>
   </ItemGroup>
 

@@ -1,6 +1,6 @@
 # Quanto vale o usado
 
-App simples para loja de celular, sobre o modelo de telas do Venda ERP (ASP.NET Core MVC, .NET 6, pasta `App`).
+App simples para loja de celular, sobre o modelo de telas do Venda ERP (ASP.NET Core MVC, .NET 8, pasta `App`).
 Uma tela só, que avalia o celular usado do cliente na troca: a pessoa toca no defeito no desenho do aparelho e o valor cai na hora.
 
 ## Tecnologia
@@ -13,9 +13,9 @@ Uma tela só, que avalia o celular usado do cliente na troca: a pessoa toca no d
 ## O que não mexer
 
 - Trabalhar só dentro desta pasta (`quanto-vale-o-usado`).
-- Não alterar a pasta `App/VendaERP.Core`.
-- Não alterar as linhas de `DBSettings` e `DBAccess` em `App/Program.cs`.
-- Não abrir nenhum `appsettings.json`.
+- Não alterar a pasta `App/VendaERP.Core` (inclui `Security/`) nem o arquivo `App/GlobalData.cs`.
+- Não alterar as linhas de `DBSettings`, `ConexoesPorLicenca`, `DBAccess` e `LicencaMiddleware` em `App/Program.cs`.
+- Não abrir nenhum `appsettings.json`, nem o `appsettings.Local.json`.
 
 ## Como trabalhar
 
