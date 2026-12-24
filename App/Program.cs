@@ -23,7 +23,7 @@ builder.Services.AddScoped(servicos => new DBAccess(LicencaMiddleware.BancoAtual
 // DADOS_DE_EXEMPLO=1, só em desenvolvimento: dados na memória, sem licença, e a página abre dentro da
 // prévia do VS Code (que não manda cookie). Nada vai ao banco.
 var modoExemplo = builder.Environment.IsDevelopment()
-    && Environment.GetEnvironmentVariable("DADOS_DE_EXEMPLO") == "1";
+    && builder.Configuration["DADOS_DE_EXEMPLO"] == "1";
 
 // Todo envio que não seja GET precisa do código antifalsificação que os formulários do app carregam.
 builder.Services.AddControllersWithViews(opcoes =>
@@ -33,8 +33,7 @@ builder.Services.AddControllersWithViews(opcoes =>
         opcoes.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
     // Campo de valor aceita "1.234,56".
     opcoes.ModelBinderProviders.Insert(0, new NumeroBrasileiroBinderProvider());
-})
-    .ConfigureApplicationPartManager(partes => partes.FeatureProviders.Add(new App.SomenteAvaliacao()));
+});
 
 builder.Services.AddSingleton(new App.Models.ModoDoApp(modoExemplo));
 if (modoExemplo)

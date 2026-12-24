@@ -79,9 +79,24 @@ namespace App.Models
             var hash = SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("|", partes)));
             return Convert.ToHexString(hash, 0, 12).ToLowerInvariant();
         }
+
+        /// <summary>Todo id que chega da tela tem este formato: 24 letras ou números em hexadecimal.</summary>
+        public static bool Valido(string? id) => id != null && id.Length == 24 && id.All(Uri.IsHexDigit);
     }
 
     public record ModoDoApp(bool DadosDeExemplo);
+
+    public static class Limites
+    {
+        /// <summary>Quantos modelos de aparelho a lista da tela guarda. Acima disso a inclusão é recusada.</summary>
+        public const int MaximoDeModelos = 200;
+
+        /// <summary>Quantos clientes a busca traz por vez.</summary>
+        public const int MaximoDeClientes = 20;
+
+        /// <summary>Tamanho máximo do texto da busca de cliente.</summary>
+        public const int MaximoDaBusca = 60;
+    }
 
     public record AvaliacaoPagina(
         bool DadosDeExemplo, IReadOnlyList<Aparelho> Aparelhos, string? ModeloEscolhido,

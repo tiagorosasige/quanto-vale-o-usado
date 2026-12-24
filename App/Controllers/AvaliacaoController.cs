@@ -20,10 +20,13 @@ namespace App.Controllers
         [HttpGet("/")]
         public IActionResult Index(string? salva, string? modelo, string? aviso)
         {
-            var atual = salva == null ? null : _dados.Obter(salva);
+            // O que vem do endereço só vale no formato de id do app.
+            var atual = Identificador.Valido(salva) ? _dados.Obter(salva!) : null;
+            if (!Identificador.Valido(modelo)) modelo = null;
             var mensagem = atual != null ? "Avaliação guardada."
                 : aviso == "incluido" ? "Modelo incluído."
                 : aviso == "repetido" ? "Já existe um modelo com esse nome."
+                : aviso == "cheio" ? $"A lista já tem {Limites.MaximoDeModelos} modelos, que é o máximo."
                 : null;
 
             return View(new AvaliacaoPagina(
@@ -34,7 +37,10 @@ namespace App.Controllers
         [HttpGet("/conta")]
         public IActionResult CalcularConta(string aparelho, List<string> defeitos)
         {
-            var escolhido = _dados.Modelos().FirstOrDefault(a => a.Id == aparelho);
+            if (!Identificador.Valido(aparelho) || defeitos.Count > Defeito.Todos.Count) return BadRequest();
+
+            // Só o modelo escolhido é lido no banco.
+            var escolhido = _dados.ObterModelo(aparelho);
             if (escolhido == null) return BadRequest();
 
             var conta = Conta.Calcular(escolhido, Defeito.Marcados(defeitos));
@@ -55,6 +61,7 @@ namespace App.Controllers
         {
             q = q?.Trim();
             if (q == null || q.Length < 2) return Json(Array.Empty<object>());
+            if (q.Length > Limites.MaximoDaBusca) q = q[..Limites.MaximoDaBusca].Trim();
 
             var achados = _dados.BuscarClientes(q);
             // Nomes iguais precisam aparecer diferentes na lista
@@ -74,9 +81,14 @@ namespace App.Controllers
         {
             if (!await PedidoValido()) return BadRequest();
 
-            var modelo = _dados.Modelos().FirstOrDefault(a => a.Id == aparelho);
-            var cliente = string.IsNullOrEmpty(clienteId) ? null : _dados.ObterCliente(clienteId);
-            if (modelo == null || cliente == null || string.IsNullOrEmpty(chave)) return BadRequest();
+            // Tudo o que a tela manda é id no mesmo formato; os defeitos são no máximo os da lista.
+            if (!Identificador.Valido(aparelho) || !Identificador.Valido(clienteId) || !Identificador.Valido(chave)
+                || defeitos.Count > Defeito.Todos.Count)
+                return BadRequest();
+
+            var modelo = _dados.ObterModelo(aparelho);
+            var cliente = _dados.ObterCliente(clienteId);
+            if (modelo == null || cliente == null) return BadRequest();
 
             var marcados = Defeito.Marcados(defeitos);
             var ids = marcados.Select(d => d.Id).ToList();
@@ -102,6 +114,9 @@ namespace App.Controllers
             if (nome.Length == 0 || nome.Length > 80 || valor < 10 || valor > 100_000) return BadRequest();
 
             var id = Identificador.De("modelo", nome.ToLowerInvariant());
+            if (_dados.QuantosModelos() >= Limites.MaximoDeModelos)
+                return RedirectToAction(nameof(Index), new { aviso = "cheio" });
+
             var incluiu = _dados.IncluirModelo(new Aparelho(id, nome, valor));
 
             return RedirectToAction(nameof(Index), new { modelo = id, aviso = incluiu ? "incluido" : "repetido" });

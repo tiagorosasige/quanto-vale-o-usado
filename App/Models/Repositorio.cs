@@ -2,7 +2,12 @@ namespace App.Models
 {
     public interface IRepositorio
     {
+        /// <summary>Os modelos da lista, por nome, até Limites.MaximoDeModelos.</summary>
         IReadOnlyList<Aparelho> Modelos();
+        /// <summary>Um modelo, pelo id.</summary>
+        Aparelho? ObterModelo(string id);
+        /// <summary>Quantos modelos a lista tem, contados até Limites.MaximoDeModelos.</summary>
+        int QuantosModelos();
         /// <returns>false se já existe modelo com esse nome.</returns>
         bool IncluirModelo(Aparelho modelo);
         IReadOnlyList<ClienteDoCadastro> BuscarClientes(string trecho);
@@ -37,7 +42,17 @@ namespace App.Models
 
         public IReadOnlyList<Aparelho> Modelos()
         {
-            lock (_trava) return _modelos.OrderBy(m => m.Nome).ToList();
+            lock (_trava) return _modelos.OrderBy(m => m.Nome).Take(Limites.MaximoDeModelos).ToList();
+        }
+
+        public Aparelho? ObterModelo(string id)
+        {
+            lock (_trava) return _modelos.FirstOrDefault(m => m.Id == id);
+        }
+
+        public int QuantosModelos()
+        {
+            lock (_trava) return Math.Min(_modelos.Count, Limites.MaximoDeModelos);
         }
 
         public bool IncluirModelo(Aparelho modelo)
@@ -51,7 +66,7 @@ namespace App.Models
         }
 
         public IReadOnlyList<ClienteDoCadastro> BuscarClientes(string trecho) =>
-            _clientes.Where(c => c.Nome.Contains(trecho, StringComparison.OrdinalIgnoreCase)).Take(20).ToList();
+            _clientes.Where(c => c.Nome.Contains(trecho, StringComparison.OrdinalIgnoreCase)).Take(Limites.MaximoDeClientes).ToList();
 
         public ClienteDoCadastro? ObterCliente(string id) => _clientes.FirstOrDefault(c => c.Id == id);
 

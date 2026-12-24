@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Driver;
@@ -24,9 +23,22 @@ namespace App.Models
         private IMongoCollection<DocModelo> ColecaoModelos => _db.GetCollection<DocModelo>(Colecao);
         private IMongoCollection<DocAvaliacao> ColecaoAvaliacoes => _db.GetCollection<DocAvaliacao>(Colecao);
 
+        // A inclusão respeita o mesmo teto, então a lista nunca é cortada.
         public IReadOnlyList<Aparelho> Modelos() =>
-            ColecaoModelos.Find(m => m.Tipo == TipoModelo).SortBy(m => m.Nome).ToList()
+            ColecaoModelos.Find(m => m.Tipo == TipoModelo).SortBy(m => m.Nome).Limit(Limites.MaximoDeModelos).ToList()
                 .Select(m => new Aparelho(m.Id, m.Nome, m.ValorPartida)).ToList();
+
+        public Aparelho? ObterModelo(string id)
+        {
+            if (!Identificador.Valido(id)) return null;
+
+            var modelo = ColecaoModelos.Find(m => m.Id == id && m.Tipo == TipoModelo).FirstOrDefault();
+            return modelo == null ? null : new Aparelho(modelo.Id, modelo.Nome, modelo.ValorPartida);
+        }
+
+        // Contagem feita no banco, e só até o teto.
+        public int QuantosModelos() =>
+            (int)ColecaoModelos.CountDocuments(m => m.Tipo == TipoModelo, new CountOptions { Limit = Limites.MaximoDeModelos });
 
         public bool IncluirModelo(Aparelho modelo) => Inserir(ColecaoModelos, new DocModelo
         {
@@ -38,21 +50,21 @@ namespace App.Models
 
         public IReadOnlyList<ClienteDoCadastro> BuscarClientes(string trecho)
         {
-            var filtro = Builders<DtoPessoa>.Filter;
-            return Clientes(filtro.Regex(p => p.NomeFantasia, new BsonRegularExpression(Regex.Escape(trecho), "i")));
+            // O BuscaTexto limita o tamanho do texto digitado e trata os caracteres especiais.
+            return Clientes(BuscaTexto.Filtro<DtoPessoa>(trecho, p => p.NomeFantasia), Limites.MaximoDeClientes);
         }
 
         public ClienteDoCadastro? ObterCliente(string id) =>
             ObjectId.TryParse(id, out _)
-                ? Clientes(Builders<DtoPessoa>.Filter.Eq(p => p.Id, id)).FirstOrDefault()
+                ? Clientes(Builders<DtoPessoa>.Filter.Eq(p => p.Id, id), 1).FirstOrDefault()
                 : null;
 
         // Só leitura, e só os campos que a tela usa
-        private List<ClienteDoCadastro> Clientes(FilterDefinition<DtoPessoa> filtro) =>
+        private List<ClienteDoCadastro> Clientes(FilterDefinition<DtoPessoa> filtro, int limite) =>
             _db._repositoryPessoa.Collection
                 .Find(Builders<DtoPessoa>.Filter.Eq(p => p.Cliente, true) & filtro)
                 .SortBy(p => p.NomeFantasia)
-                .Limit(20)
+                .Limit(limite)
                 .Project(p => new { p.Id, p.NomeFantasia, p.Codigo })
                 .ToList()
                 .Select(p => new ClienteDoCadastro(p.Id, p.NomeFantasia, p.Codigo))
@@ -74,10 +86,13 @@ namespace App.Models
             Valor = a.Valor,
         });
 
-        public Avaliacao? Obter(string id) =>
-            ObjectId.TryParse(id, out _)
-                ? ColecaoAvaliacoes.Find(a => a.Id == id && a.Tipo == TipoAvaliacao).ToList().Select(Converter).FirstOrDefault()
-                : null;
+        public Avaliacao? Obter(string id)
+        {
+            if (!ObjectId.TryParse(id, out _)) return null;
+
+            var avaliacao = ColecaoAvaliacoes.Find(a => a.Id == id && a.Tipo == TipoAvaliacao).FirstOrDefault();
+            return avaliacao == null ? null : Converter(avaliacao);
+        }
 
         public IReadOnlyList<Avaliacao> Ultimas(int quantas) =>
             ColecaoAvaliacoes.Find(a => a.Tipo == TipoAvaliacao)
